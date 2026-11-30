@@ -391,6 +391,44 @@ tab title, but its accessibility tree exposed no app controls, so the new UI,
 IndexedDB persistence and physical microphone behavior were not verified in a
 live browser session.
 
+## Interactive Android export verification (2026-11-30)
+
+Source revision tested: `b45c3cebe5b0e2f40ab5331d8a15fa0b8bbed4`.
+Target: API 36 Google APIs ARM64 emulator `emulator-5554`, Android 16, package
+`com.humanifest.phonopticon`, emulator audio disabled, no physical Android
+device. The current debug APK was rebuilt and streamed to the emulator.
+
+Visible/ADB verification:
+
+- The app launched and exposed `SIMULATED · feasibility runner`.
+- The accessibility tree exposed `Audio backend`, `Simulated PCM`, and the
+  `Start trial` control. A trial completed with
+  `COMPLETE · Ready to export` and `Movement above fixture threshold`.
+- `Save or share trial bundle` opened Android's `ACTION_CREATE_DOCUMENT`
+  picker in the `Downloads` directory.
+- Saving through the picker returned
+  `Saved to selected destination: phonopticon-1795664902564588.json`.
+- The JSON was retrieved from `/sdcard/Download/` as 2,418,192 bytes and
+  unpacked locally. It contained schema version 1, source kind `SIMULATED`,
+  and the expected `analysis.json`, `emitted.wav`, `manifest.json`,
+  `metrics.csv`, `movement.svg`, `received.wav`, and `spectrum.svg`
+  artifacts. The two WAV files have RIFF headers and 768,044 bytes each.
+- Pressing Android Back while the picker was open returned
+  `Share cancelled: phonopticon-...json`.
+- Pressing Home while the picker was open, reopening the app, and then pressing
+  Back left the app on the document picker and the subsequent cancellation
+  reported the same explicit cancellation state.
+- The `always_finish_activities` recreation setting was enabled and restored;
+  it did not force recreation of the Flutter activity while DocumentsUI owned
+  the top activity. Activity recreation during the actual Android picker is
+  therefore source-handled but not live-verified. Process interruption and
+  native error injection remain separate verification cases.
+
+The emulator run establishes simulated UI, trial, save, cancellation,
+background-return and bundle-retrieval behavior only. It does not establish
+speaker or microphone operation, acoustic performance, iOS behavior, or native
+capture.
+
 ## Recovery and calibration diagnostics follow-up (2026-11-25)
 
 Scope: session listing and recovery, stable trial IDs, explicit attempt and
